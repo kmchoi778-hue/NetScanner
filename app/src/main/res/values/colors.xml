@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#EEF2F7</color>
+    <color name="primary">#1565C0</color>
+    <color name="text">#1F2933</color>
+    <color name="sub">#66727F</color>
+    <color name="line">#DDE3EA</color>
+</resources>
