@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.plcstudy.netscan"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.plcstudy.netscan"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // GitHub Actions 에서는 실행 번호로 자동 증가 (Play 스토어는 올릴 때마다 versionCode 가 커야 함)
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
         versionName = "1.1"
