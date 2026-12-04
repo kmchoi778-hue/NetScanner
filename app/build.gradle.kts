@@ -11,7 +11,8 @@ android {
         applicationId = "com.plcstudy.netscan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
+        // GitHub Actions 에서는 실행 번호로 자동 증가 (Play 스토어는 올릴 때마다 versionCode 가 커야 함)
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
         versionName = "1.1"
     }
 
@@ -23,6 +24,16 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Play 스토어 업로드 키: GitHub Secrets 로 넘겨받음 (저장소에는 키를 넣지 않음)
+        create("release") {
+            val ks = System.getenv("UPLOAD_KEYSTORE")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -31,7 +42,8 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (System.getenv("UPLOAD_KEYSTORE") != null)
+                signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 
