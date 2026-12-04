@@ -101,11 +101,11 @@ object Probes {
         if ((head[0].toInt() and 0xFF) != 0xD0 || head[1].toInt() != 0x00) return@withSocket null
         val len = u16le(head, 7)
         val end = u16le(head, 9)
-        if (end != 0) return@withSocket "MC 프로토콜 응답 (형명 읽기 오류 0x%04X)".format(end)
-        val data = readN(inp, len - 2) ?: return@withSocket "MC 프로토콜 응답"
+        if (end != 0) return@withSocket L.f(R.string.p_mc_err, end)
+        val data = readN(inp, len - 2) ?: return@withSocket L.s(R.string.p_mc)
         val model = clean(String(data, 0, minOf(16, data.size), Charsets.US_ASCII))
-        val code = if (data.size >= 18) " (코드 %04X)".format(u16le(data, 16)) else ""
-        if (model.isEmpty()) "MC 프로토콜 응답" else "$model$code"
+        val code = if (data.size >= 18) L.f(R.string.p_code, u16le(data, 16)) else ""
+        if (model.isEmpty()) L.s(R.string.p_mc) else "$model$code"
     }
 
     private fun mcAscii(ip: String, port: Int, timeoutMs: Int): String? = withSocket(ip, port, timeoutMs) { s ->
@@ -115,12 +115,12 @@ object Probes {
         val head = readN(inp, 22) ?: return@withSocket null
         val h = String(head, Charsets.US_ASCII)
         if (!h.startsWith("D000")) return@withSocket null
-        val len = h.substring(14, 18).toIntOrNull(16) ?: return@withSocket "MC 프로토콜 응답 (ASCII)"
+        val len = h.substring(14, 18).toIntOrNull(16) ?: return@withSocket L.s(R.string.p_mc_ascii)
         val end = h.substring(18, 22)
-        if (end != "0000") return@withSocket "MC 프로토콜 응답 (ASCII, 오류 $end)"
-        val data = readN(inp, len - 4) ?: return@withSocket "MC 프로토콜 응답 (ASCII)"
+        if (end != "0000") return@withSocket L.f(R.string.p_mc_ascii_err, end)
+        val data = readN(inp, len - 4) ?: return@withSocket L.s(R.string.p_mc_ascii)
         val model = clean(String(data, 0, minOf(16, data.size), Charsets.US_ASCII))
-        if (model.isEmpty()) "MC 프로토콜 응답 (ASCII)" else "$model (ASCII)"
+        if (model.isEmpty()) L.s(R.string.p_mc_ascii) else "$model (ASCII)"
     }
 
     // ------------------------------------------------------------------
@@ -136,8 +136,8 @@ object Probes {
         if (len < 2 || len > 300) return@withSocket null
         val pdu = readN(inp, len - 1) ?: return@withSocket null
         val fc = pdu[0].toInt() and 0xFF
-        if (fc == 0xAB) return@withSocket "Modbus TCP 응답 (기기정보 미지원)"
-        if (fc != 0x2B || pdu.size < 7) return@withSocket "Modbus TCP 응답"
+        if (fc == 0xAB) return@withSocket L.s(R.string.p_modbus_noinfo)
+        if (fc != 0x2B || pdu.size < 7) return@withSocket L.s(R.string.p_modbus)
         val count = pdu[6].toInt() and 0xFF
         var i = 7
         val names = HashMap<Int, String>()
@@ -150,7 +150,7 @@ object Probes {
             i += 2 + l
         }
         val text = listOfNotNull(names[0], names[1], names[2]?.let { "v$it" }).filter { it.isNotEmpty() }.joinToString(" ")
-        if (text.isEmpty()) "Modbus TCP 응답" else text
+        if (text.isEmpty()) L.s(R.string.p_modbus) else text
     }
 
     // ------------------------------------------------------------------
@@ -163,7 +163,7 @@ object Probes {
             if (r != null && r != "ISO") return r
             if (r == "ISO") seen = true
         }
-        return if (seen) "S7 통신(ISO-TSAP) 응답" else null
+        return if (seen) L.s(R.string.p_s7) else null
     }
 
     private fun s7Try(ip: String, slot: Int, timeoutMs: Int): String? = withSocket(ip, 102, timeoutMs) { s ->
@@ -227,11 +227,11 @@ object Probes {
             0xA0 -> "XGK"
             0xA4 -> "XGI"
             0xA8 -> "XGR"
-            0xB0 -> "XGB (XGK 계열)"
-            0xB4 -> "XGB (IEC 계열)"
+            0xB0 -> L.s(R.string.p_xgb_k)
+            0xB4 -> L.s(R.string.p_xgb_i)
             else -> null
         }
-        if (cpu != null) "XGT $cpu" else "XGT FEnet 응답"
+        if (cpu != null) "XGT $cpu" else L.s(R.string.p_xgt)
     }
 
     // ------------------------------------------------------------------
@@ -247,10 +247,10 @@ object Probes {
         val head = readN(inp, 24) ?: return@withSocket null
         if (u16le(head, 0) != 0x63) return@withSocket null
         val len = u16le(head, 2)
-        if (len < 2 || len > 1024) return@withSocket "EtherNet/IP 응답"
-        val d = readN(inp, len) ?: return@withSocket "EtherNet/IP 응답"
+        if (len < 2 || len > 1024) return@withSocket L.s(R.string.p_enip)
+        val d = readN(inp, len) ?: return@withSocket L.s(R.string.p_enip)
         // 항목 수(2) + 항목 형식(2) + 항목 길이(2) + 항목 데이터
-        if (d.size < 6 + 34 || u16le(d, 2) != 0x0C) return@withSocket "EtherNet/IP 응답"
+        if (d.size < 6 + 34 || u16le(d, 2) != 0x0C) return@withSocket L.s(R.string.p_enip)
         val b = 6
         val vendor = u16le(d, b + 18)
         val devType = u16le(d, b + 20)
@@ -260,10 +260,10 @@ object Probes {
         val vName = enipVendors[vendor] ?: "Vendor ID $vendor"
         val type = when (devType) {
             0x0E -> "PLC"
-            0x0C -> "통신 어댑터"
-            0x02 -> "인버터"
-            0x2B -> "일반 기기"
-            else -> "기기형식 $devType"
+            0x0C -> L.s(R.string.p_comm_adapter)
+            0x02 -> L.s(R.string.p_inverter)
+            0x2B -> L.s(R.string.p_generic)
+            else -> L.f(R.string.p_devtype, devType)
         }
         "$vName · $name · $type · S/N %08X".format(serial)
     }
@@ -288,7 +288,7 @@ object Probes {
                 val model = clean(String(buf, 14, 20, Charsets.US_ASCII))
                 if (model.isNotEmpty()) return model
             }
-            "FINS 응답 (종료코드 %04X)".format(end)
+            L.f(R.string.p_fins_end, end)
         } catch (e: Exception) {
             null
         } finally {
@@ -304,8 +304,8 @@ object Probes {
         val r = readSome(s.getInputStream(), 32) { b, n -> n > 0 && b[n - 1].toInt() == 0x0A }
         val t = clean(String(r, Charsets.US_ASCII))
         if (t.isEmpty() || t.length > 6) return@withSocket null
-        if (t.startsWith("E")) return@withSocket "KV 상위링크 응답 ($t)"
-        "KV 상위링크 응답 (기종코드 $t)"
+        if (t.startsWith("E")) return@withSocket L.f(R.string.p_kv_err, t)
+        L.f(R.string.p_kv, t)
     }
 
     // ------------------------------------------------------------------
@@ -332,8 +332,8 @@ object Probes {
         val realm = Regex("(?im)^WWW-Authenticate:.*realm=\"([^\"]*)\"").find(t)?.groupValues?.get(1)
         listOfNotNull(
             title?.takeIf { it.isNotEmpty() }?.let { "\"${it.take(40)}\"" },
-            realm?.takeIf { it.isNotEmpty() }?.let { "인증: ${it.take(30)}" },
-            server?.takeIf { it.isNotEmpty() }?.let { "서버: ${it.take(30)}" }
-        ).joinToString(" · ").ifEmpty { "웹 응답" }
+            realm?.takeIf { it.isNotEmpty() }?.let { L.f(R.string.p_auth, it.take(30)) },
+            server?.takeIf { it.isNotEmpty() }?.let { L.f(R.string.p_server, it.take(30)) }
+        ).joinToString(" · ").ifEmpty { L.s(R.string.p_web) }
     }
 }

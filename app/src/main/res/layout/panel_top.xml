@@ -23,7 +23,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="현재 네트워크"
+                android:text="@string/net_title"
                 android:textColor="@color/text"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -38,7 +38,7 @@
                 android:paddingTop="5dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="5dp"
-                android:text="Wi-Fi 이름 보기"
+                android:text="@string/btn_ssid"
                 android:textColor="@color/primary"
                 android:textSize="12sp"
                 android:visibility="gone" />
@@ -52,7 +52,7 @@
                 android:paddingTop="5dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="5dp"
-                android:text="새로고침"
+                android:text="@string/btn_refresh"
                 android:textColor="@color/primary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -107,7 +107,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="스캔 범위"
+                android:text="@string/scan_range"
                 android:textColor="@color/text"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -117,7 +117,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:padding="4dp"
-                android:text="상세 설정 ▼"
+                android:text="@string/settings_closed"
                 android:textColor="@color/primary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -138,7 +138,7 @@
                 android:digits="0123456789."
                 android:fontFamily="monospace"
                 android:gravity="center"
-                android:hint="시작 IP"
+                android:hint="@string/hint_start"
                 android:inputType="numberDecimal"
                 android:textSize="14sp" />
 
@@ -160,7 +160,7 @@
                 android:digits="0123456789."
                 android:fontFamily="monospace"
                 android:gravity="center"
-                android:hint="끝 IP"
+                android:hint="@string/hint_end"
                 android:inputType="numberDecimal"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -181,7 +181,7 @@
                 android:gravity="center"
                 android:paddingTop="7dp"
                 android:paddingBottom="7dp"
-                android:text="PLC·로봇 포트"
+                android:text="@string/preset_plc"
                 android:textColor="@color/primary"
                 android:textSize="13sp" />
 
@@ -194,7 +194,7 @@
                 android:gravity="center"
                 android:paddingTop="7dp"
                 android:paddingBottom="7dp"
-                android:text="전체 포트 (PC·카메라 포함)"
+                android:text="@string/preset_all"
                 android:textColor="@color/primary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -211,7 +211,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="확인할 TCP 포트 (쉼표 구분, 범위는 5000-5002)"
+                android:text="@string/ports_label"
                 android:textColor="@color/sub"
                 android:textSize="12sp" />
 
@@ -238,7 +238,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="응답 대기(ms)"
+                    android:text="@string/timeout_label"
                     android:textColor="@color/sub"
                     android:textSize="12sp" />
 
@@ -256,7 +256,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="14dp"
-                    android:text="동시 접속"
+                    android:text="@string/threads_label"
                     android:textColor="@color/sub"
                     android:textSize="12sp" />
 
@@ -276,35 +276,35 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Ping 으로도 확인 (열린 포트 없는 장비도 찾기)"
+                android:text="@string/chk_ping"
                 android:textSize="13sp" />
 
             <CheckBox
                 android:id="@+id/chkIdentify"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="기종 확인 (MC·S7·XGT·Modbus·EtherNet/IP 읽기 요청)"
+                android:text="@string/chk_identify"
                 android:textSize="13sp" />
 
             <CheckBox
                 android:id="@+id/chkFins"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="오므론 FINS (UDP 9600) 확인"
+                android:text="@string/chk_fins"
                 android:textSize="13sp" />
 
             <CheckBox
                 android:id="@+id/chkHostname"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="호스트 이름 조회 (DNS)"
+                android:text="@string/chk_hostname"
                 android:textSize="13sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="※ 기종 확인은 '읽기' 요청만 보내며 장비 값은 바꾸지 않습니다."
+                android:text="@string/identify_note"
                 android:textColor="@color/sub"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -318,7 +318,7 @@
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_btn_primary"
         android:stateListAnimator="@null"
-        android:text="스캔 시작"
+        android:text="@string/btn_scan_start"
         android:textColor="#FFFFFF"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -337,7 +337,7 @@
         android:id="@+id/txtStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="스캔 시작을 누르세요."
+        android:text="@string/status_ready"
         android:textColor="@color/sub"
         android:textSize="13sp" />
 
@@ -355,7 +355,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="찾은 장비 0"
+            android:text="@string/count_found"
             android:textColor="@color/text"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -364,7 +364,7 @@
             android:id="@+id/chkOnlyIndustrial"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="PLC·로봇만"
+            android:text="@string/only_industrial"
             android:textSize="13sp" />
 
         <TextView
@@ -377,7 +377,7 @@
             android:paddingTop="5dp"
             android:paddingEnd="10dp"
             android:paddingBottom="5dp"
-            android:text="공유"
+            android:text="@string/share"
             android:textColor="@color/primary"
             android:textSize="12sp" />
     </LinearLayout>

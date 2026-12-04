@@ -107,7 +107,7 @@ object NetInfoReader {
                 } catch (_: Exception) {}
             }
             return NetInfo(
-                kind = if (isWifi) "Wi-Fi" else "이더넷",
+                kind = if (isWifi) "Wi-Fi" else L.s(R.string.kind_ethernet),
                 network = chosen,
                 iface = chosenLp.interfaceName,
                 ip = la.address.hostAddress,
@@ -133,7 +133,7 @@ object NetInfoReader {
                     val a = ia.address
                     if (a is Inet4Address && a.isSiteLocalAddress) {
                         return NetInfo(
-                            kind = "핫스팟·기타", network = null, iface = name, ip = a.hostAddress,
+                            kind = L.s(R.string.kind_hotspot), network = null, iface = name, ip = a.hostAddress,
                             prefix = ia.networkPrefixLength.toInt(), gateway = null, dns = emptyList(),
                             ssid = null, linkSpeedMbps = null, rssi = null, freqMHz = null,
                             hasInternet = false, mobileAlsoOn = mobileOn
@@ -143,7 +143,7 @@ object NetInfoReader {
             }
         } catch (_: Exception) {}
 
-        return NetInfo("연결 없음", null, null, null, 24, null, emptyList(), null, null, null, null, false, mobileOn)
+        return NetInfo(L.s(R.string.kind_none), null, null, null, 24, null, emptyList(), null, null, null, null, false, mobileOn)
     }
 
     fun needsLocationForSsid(): Boolean = Build.VERSION.SDK_INT >= 27

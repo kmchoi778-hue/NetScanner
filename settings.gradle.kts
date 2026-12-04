@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PlcStudyNetScan"
+rootProject.name = "NetScan"
 include(":app")

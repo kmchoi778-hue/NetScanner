@@ -1,9 +1,16 @@
-# PLC STUDY 네트워크 스캐너 (안드로이드 앱)
+# Net Scan — PLC STUDY 네트워크 스캐너 (안드로이드 앱)
 
 폰이 연결된 네트워크(Wi-Fi·이더넷)의 IP 대역을 훑어서 **어떤 장비가 있는지 찾고**,
 **포트와 프로토콜 응답으로 회사·기종을 추정**하는 앱입니다. 외부 라이브러리 없이 직접 구현했습니다.
 
-© PLC STUDY · https://www.youtube.com/@plcstudy
+© 2026 PLC STUDY · https://www.youtube.com/@plcstudy
+
+### v1.1 변경 내용
+- 앱 이름을 **Net Scan** 으로 변경 (홈 화면 아이콘 이름·제목줄)
+- **다국어 지원**: 폰의 기본 언어에 맞춰 자동 표시 — 한국어 / English / 日本語 / 中文
+  (그 밖의 언어는 영어로 표시. Android 13 이상은 *설정 → 앱 → Net Scan → 언어* 에서 앱만 따로 바꿀 수 있음)
+- 화면 아래에 **PLC STUDY 유튜브 채널 버튼**과 **저작권 표기** 추가, 제목줄의 `▶ PLC STUDY` 배지도 누르면 채널로 이동
+- 패키지 이름(`com.plcstudy.netscan`)과 서명 키는 그대로라 기존 앱 위에 덮어 설치됩니다.
 
 ---
 
@@ -14,7 +21,7 @@
    - `.github` 폴더(점으로 시작)도 꼭 함께 올라가야 합니다. 탐색기 **보기 → 숨긴 항목**을 켜세요.
 3. **Commit changes** → 빌드가 자동으로 시작됩니다.
 4. **Actions** 탭 → `Build APK` → 초록색 체크 후 **Artifacts**의 `PlcStudy-NetScan-APK`를 내려받습니다.
-5. 압축을 풀어 나온 APK(`PlcStudy_NetScan_날짜_시간_v1.0.apk`)를 폰에 설치합니다.
+5. 압축을 풀어 나온 APK(`NetScan_날짜_시간_v1.1.apk`)를 폰에 설치합니다.
 
 > 서명 키가 고정되어 있어 코드를 고쳐 다시 빌드해도 **기존 앱 위에 바로 덮어 설치**됩니다.
 

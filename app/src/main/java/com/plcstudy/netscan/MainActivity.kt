@@ -72,6 +72,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        L.init(this)
         setContentView(R.layout.activity_main)
 
         list = findViewById(R.id.listHosts)
@@ -119,10 +120,10 @@ class MainActivity : Activity() {
         top.findViewById<View>(R.id.rowSettingsTitle).setOnClickListener { toggleSettings() }
         top.findViewById<View>(R.id.btnRefreshNet).setOnClickListener { refreshNet(true) }
         top.findViewById<View>(R.id.btnPresetPlc).setOnClickListener {
-            edtPorts.setText(PortTable.PLC_PORTS); toast("PLC·로봇 포트 ${PortTable.parse(PortTable.PLC_PORTS).size}개")
+            edtPorts.setText(PortTable.PLC_PORTS); toast(getString(R.string.toast_preset_plc, PortTable.parse(PortTable.PLC_PORTS).size))
         }
         top.findViewById<View>(R.id.btnPresetAll).setOnClickListener {
-            edtPorts.setText(PortTable.ALL_PORTS); toast("전체 포트 ${PortTable.parse(PortTable.ALL_PORTS).size}개")
+            edtPorts.setText(PortTable.ALL_PORTS); toast(getString(R.string.toast_preset_all, PortTable.parse(PortTable.ALL_PORTS).size))
         }
         top.findViewById<View>(R.id.btnShare).setOnClickListener { share() }
         btnSsid.setOnClickListener {
@@ -132,6 +133,12 @@ class MainActivity : Activity() {
         chkOnlyIndustrial.setOnCheckedChangeListener { _, _ -> rebuildList() }
         btnScan.setOnClickListener { if (scanner == null) startScan() else stopScan() }
 
+        // PLC STUDY 유튜브 채널 연결 (제목줄 배지 + 아래쪽 버튼)
+        findViewById<View>(R.id.chipPlcStudy).setOnClickListener { openYoutube() }
+        footer.findViewById<View>(R.id.btnYoutube).setOnClickListener { openYoutube() }
+        txtCount.text = getString(R.string.count_found, 0)
+        footer.findViewById<TextView>(R.id.txtVersion).text = "Net Scan v" + appVersion()
+
         applySystemBarInsets()
         refreshNet(true)
     }
@@ -140,7 +147,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refreshNet(false)
         if (net?.ssid == null && grantResults.any { it == PackageManager.PERMISSION_GRANTED })
-            toast("Wi-Fi 이름이 안 보이면 폰의 '위치' 기능을 켜 주세요.")
+            toast(getString(R.string.toast_location))
     }
 
     override fun onDestroy() {
@@ -165,10 +172,23 @@ class MainActivity : Activity() {
         root.requestApplyInsets()
     }
 
+    /** 유튜브 앱이 있으면 앱으로, 없으면 브라우저로 PLC STUDY 채널 열기 */
+    private fun openYoutube() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.youtube_url))))
+        } catch (_: Exception) {
+            toast(getString(R.string.no_browser))
+        }
+    }
+
+    private fun appVersion(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+    } catch (_: Exception) { "" }
+
     private fun toggleSettings() {
         val show = panelSettings.visibility != View.VISIBLE
         panelSettings.visibility = if (show) View.VISIBLE else View.GONE
-        txtSettingsToggle.text = if (show) "상세 설정 ▲" else "상세 설정 ▼"
+        txtSettingsToggle.text = getString(if (show) R.string.settings_open else R.string.settings_closed)
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
@@ -180,35 +200,35 @@ class MainActivity : Activity() {
         val n = NetInfoReader.read(this)
         net = n
         txtNetKind.text = when {
-            n.ip == null -> "연결된 Wi-Fi·이더넷 없음"
+            n.ip == null -> getString(R.string.no_network)
             n.kind == "Wi-Fi" -> "Wi-Fi  ${n.ssid ?: ""}".trim()
             else -> "${n.kind}  (${n.iface ?: ""})"
         }
         val sb = StringBuilder()
         if (n.ip != null) {
-            sb.append("내 IP     ${n.ip}/${n.prefix}\n")
-            sb.append("서브넷    ${n.mask}\n")
-            sb.append("게이트웨이 ${n.gateway ?: "-"}\n")
-            sb.append("DNS       ${if (n.dns.isEmpty()) "-" else n.dns.joinToString(", ")}\n")
+            sb.append(getString(R.string.ni_ip, "${n.ip}/${n.prefix}")).append('\n')
+            sb.append(getString(R.string.ni_mask, n.mask)).append('\n')
+            sb.append(getString(R.string.ni_gw, n.gateway ?: "-")).append('\n')
+            sb.append(getString(R.string.ni_dns, if (n.dns.isEmpty()) "-" else n.dns.joinToString(", "))).append('\n')
             val wifi = listOfNotNull(
                 n.linkSpeedMbps?.let { "${it}Mbps" },
-                n.rssi?.let { "신호 ${it}dBm" },
+                n.rssi?.let { getString(R.string.ni_signal, it) },
                 n.freqMHz?.let { if (it > 4900) "5GHz" else "2.4GHz" }
             )
-            if (wifi.isNotEmpty()) sb.append("Wi-Fi     ${wifi.joinToString(" · ")}\n")
-            sb.append("인터넷    ${if (n.hasInternet) "연결됨" else "없음 (사내·장비 전용망)"}")
+            if (wifi.isNotEmpty()) sb.append(getString(R.string.ni_wifi, wifi.joinToString(" · "))).append('\n')
+            sb.append(getString(R.string.ni_internet, getString(if (n.hasInternet) R.string.ni_inet_yes else R.string.ni_inet_no)))
         } else {
-            sb.append("Wi-Fi 에 연결한 뒤 '새로고침'을 누르세요.")
+            sb.append(getString(R.string.ni_connect_first))
         }
         txtNetInfo.text = sb.toString()
 
         val warns = ArrayList<String>()
         if (n.ip != null && !n.hasInternet && n.mobileAlsoOn)
-            warns.add("인터넷 없는 Wi-Fi 입니다. 스캔할 때는 앱이 자동으로 이 Wi-Fi 로 고정해서 검사합니다.")
+            warns.add(getString(R.string.warn_no_inet))
         if (n.ip != null && n.prefix < 24)
-            warns.add("서브넷이 /${n.prefix} 로 넓어서 기본 범위는 내 IP 기준 256개로 잡았습니다. 필요하면 직접 바꾸세요.")
-        if (n.kind == "핫스팟·기타")
-            warns.add("핫스팟/기타 인터페이스(${n.iface}) 주소로 범위를 잡았습니다.")
+            warns.add(getString(R.string.warn_wide, n.prefix))
+        if (n.kind == getString(R.string.kind_hotspot))
+            warns.add(getString(R.string.warn_hotspot, n.iface))
         txtNetWarn.visibility = if (warns.isEmpty()) View.GONE else View.VISIBLE
         txtNetWarn.text = warns.joinToString("\n") { "• $it" }
 
@@ -229,11 +249,11 @@ class MainActivity : Activity() {
         val n = net
         val s = IpUtil.toLong(edtStart.text.toString())
         val e = IpUtil.toLong(edtEnd.text.toString())
-        if (s == null || e == null) { toast("IP 주소 형식을 확인하세요. 예) 192.168.0.1"); return }
-        if (e < s) { toast("끝 IP 가 시작 IP 보다 작습니다."); return }
-        if (e - s + 1 > 4096) { toast("한 번에 4096개까지 스캔할 수 있습니다."); return }
+        if (s == null || e == null) { toast(getString(R.string.err_ip_format)); return }
+        if (e < s) { toast(getString(R.string.err_ip_order)); return }
+        if (e - s + 1 > 4096) { toast(getString(R.string.err_ip_max)); return }
         val ports = PortTable.parse(edtPorts.text.toString())
-        if (ports.isEmpty() && !chkPing.isChecked && !chkFins.isChecked) { toast("확인할 포트를 입력하세요."); return }
+        if (ports.isEmpty() && !chkPing.isChecked && !chkFins.isChecked) { toast(getString(R.string.err_ports)); return }
         val timeout = (edtTimeout.text.toString().toIntOrNull() ?: 400).coerceIn(100, 5000)
         val threads = (edtThreads.text.toString().toIntOrNull() ?: 128).coerceIn(4, 256)
         edtTimeout.setText(timeout.toString()); edtThreads.setText(threads.toString())
@@ -252,11 +272,11 @@ class MainActivity : Activity() {
         results.clear()
         rebuildList()
         lastScanTime = Date()
-        btnScan.text = "중지"
+        btnScan.text = getString(R.string.btn_stop)
         btnScan.setBackgroundResource(R.drawable.bg_btn_stop)
         progress.visibility = View.VISIBLE
         progress.progress = 0
-        txtStatus.text = "스캔 준비 중… (${IpUtil.toIp(s)} ~ ${IpUtil.toIp(e)}, 포트 ${ports.size}개)"
+        txtStatus.text = getString(R.string.status_preparing, IpUtil.toIp(s), IpUtil.toIp(e), ports.size)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val cfg = ScanConfig(
@@ -284,8 +304,8 @@ class MainActivity : Activity() {
                     hosts.forEach { results[it.ip] = it }
                     endScanUi()
                     val ind = hosts.count { it.category.isIndustrial }
-                    txtStatus.text = (if (stopped) "중지됨 · " else "완료 · ") +
-                        "%.1f초 · 장비 %d대 (PLC·로봇·산업기기 %d대)".format(elapsedMs / 1000.0, hosts.size, ind)
+                    txtStatus.text = getString(if (stopped) R.string.status_stopped_prefix else R.string.status_done_prefix) +
+                        getString(R.string.status_summary, elapsedMs / 1000.0, hosts.size, ind)
                     rebuildList()
                 }
             }
@@ -295,13 +315,13 @@ class MainActivity : Activity() {
     }
 
     private fun stopScan() {
-        txtStatus.text = "중지하는 중…"
+        txtStatus.text = getString(R.string.status_stopping)
         scanner?.stop()
     }
 
     private fun endScanUi() {
         scanner = null
-        btnScan.text = "다시 스캔"
+        btnScan.text = getString(R.string.btn_rescan)
         btnScan.setBackgroundResource(R.drawable.bg_btn_primary)
         progress.visibility = View.INVISIBLE
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -321,7 +341,7 @@ class MainActivity : Activity() {
         shown.clear()
         shown.addAll(if (only) all.filter { it.category.isIndustrial } else all)
         val ind = all.count { it.category.isIndustrial }
-        txtCount.text = "찾은 장비 ${all.size}" + (if (ind > 0) "  ·  PLC·로봇 $ind" else "")
+        txtCount.text = getString(R.string.count_found, all.size) + (if (ind > 0) getString(R.string.count_ind, ind) else "")
         adapter.notifyDataSetChanged()
     }
 
@@ -343,8 +363,8 @@ class MainActivity : Activity() {
                 setColor(h.category.color)
             }
             val tags = listOfNotNull(
-                if (h.isGateway) "게이트웨이" else null,
-                if (h.isSelf) "이 폰" else null
+                if (h.isGateway) getString(R.string.tag_gateway) else null,
+                if (h.isSelf) getString(R.string.tag_self) else null
             )
             v.findViewById<TextView>(R.id.txtIp).text =
                 h.ip + if (tags.isNotEmpty()) "  " + tags.joinToString(" ") { "[$it]" } else ""
@@ -352,7 +372,7 @@ class MainActivity : Activity() {
             v.findViewById<TextView>(R.id.txtTitle).text = h.title
             val ports = synchronized(h.openPorts) { h.openPorts.toList() }
             val tp = v.findViewById<TextView>(R.id.txtPorts)
-            tp.text = if (ports.isEmpty()) "열린 포트 없음" else "포트 " + ports.joinToString(" · ")
+            tp.text = if (ports.isEmpty()) getString(R.string.no_open_ports) else getString(R.string.ports_prefix) + ports.joinToString(" · ")
             tp.setTextColor(if (ports.isEmpty()) 0xFF8D99A6.toInt() else 0xFF1565C0.toInt())
             val sub = listOfNotNull(h.hostname, h.subInfo().takeIf { it.isNotEmpty() }).joinToString(" · ")
             val ts = v.findViewById<TextView>(R.id.txtSub)
@@ -367,35 +387,35 @@ class MainActivity : Activity() {
     // =====================================================================
     private fun detailText(h: HostResult): String {
         val sb = StringBuilder()
-        sb.append("추정: ${h.title}\n")
-        sb.append("분류: ${h.category.badge}\n")
-        h.hostname?.let { sb.append("호스트 이름: $it\n") }
+        sb.append(getString(R.string.d_guess, h.title)).append('\n')
+        sb.append(getString(R.string.d_category, h.category.badge)).append('\n')
+        h.hostname?.let { sb.append(getString(R.string.d_hostname, it)).append('\n') }
         h.pingMs?.let { sb.append("Ping: ${it}ms\n") }
-        if (h.isGateway) sb.append("※ 이 네트워크의 게이트웨이(공유기)\n")
-        if (h.isSelf) sb.append("※ 지금 사용 중인 이 폰\n")
+        if (h.isGateway) sb.append(getString(R.string.d_gateway)).append('\n')
+        if (h.isSelf) sb.append(getString(R.string.d_self)).append('\n')
         val ports = synchronized(h.openPorts) { h.openPorts.toList() }
-        sb.append("\n[열린 포트]\n")
-        if (ports.isEmpty()) sb.append("  없음 (Ping 또는 접속 거절 응답으로 확인)\n")
+        sb.append('\n').append(getString(R.string.d_open_ports)).append('\n')
+        if (ports.isEmpty()) sb.append(getString(R.string.d_no_ports)).append('\n')
         ports.forEach { sb.append("  %-5d %s\n".format(it, PortTable.label(it))) }
         val d = synchronized(h.details) { LinkedHashMap(h.details) }
         if (d.isNotEmpty()) {
-            sb.append("\n[조회 결과]\n")
+            sb.append('\n').append(getString(R.string.d_results)).append('\n')
             d.forEach { (k, v) -> sb.append("  ${detailKey(k)}: $v\n") }
         }
         return sb.toString().trimEnd()
     }
 
     private fun detailKey(k: String) = when {
-        k == "MC" -> "MC 프로토콜 형명"
-        k == "S7" -> "S7 통신"
+        k == "MC" -> getString(R.string.k_mc)
+        k == "S7" -> getString(R.string.k_s7)
         k == "XGT" -> "XGT FEnet"
-        k == "FINS" -> "FINS 형식"
+        k == "FINS" -> getString(R.string.k_fins)
         k == "ENIP" -> "EtherNet/IP"
-        k == "MODBUS" -> "Modbus 기기정보"
-        k == "KV" -> "KV 상위링크"
+        k == "MODBUS" -> getString(R.string.k_modbus)
+        k == "KV" -> getString(R.string.k_kv)
         k == "ARCL" -> "ARCL"
-        k.startsWith("HTTP:") -> "웹(${k.substringAfter(':')})"
-        k.startsWith("BANNER:") -> "인사말"
+        k.startsWith("HTTP:") -> getString(R.string.k_http, k.substringAfter(':'))
+        k.startsWith("BANNER:") -> getString(R.string.k_banner)
         else -> k
     }
 
@@ -413,16 +433,16 @@ class MainActivity : Activity() {
         val b = AlertDialog.Builder(this)
             .setTitle(h.ip)
             .setView(android.widget.ScrollView(this).apply { addView(tv) })
-            .setPositiveButton("닫기", null)
-            .setNeutralButton("IP 복사") { _, _ ->
+            .setPositiveButton(getString(R.string.btn_close), null)
+            .setNeutralButton(getString(R.string.btn_copy_ip)) { _, _ ->
                 (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                     .setPrimaryClip(ClipData.newPlainText("IP", h.ip))
-                toast("${h.ip} 복사됨")
+                toast(getString(R.string.toast_copied, h.ip))
             }
         if (webPort != null) {
-            b.setNegativeButton("웹 열기") { _, _ ->
+            b.setNegativeButton(getString(R.string.btn_open_web)) { _, _ ->
                 val url = if (webPort == 443) "https://${h.ip}" else "http://${h.ip}:$webPort"
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { toast("브라우저를 열 수 없습니다.") }
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { toast(getString(R.string.no_browser)) }
             }
         }
         b.show()
@@ -433,14 +453,14 @@ class MainActivity : Activity() {
     // =====================================================================
     private fun share() {
         val all = results.values.sortedBy { it.ipNum }
-        if (all.isEmpty()) { toast("먼저 스캔하세요."); return }
+        if (all.isEmpty()) { toast(getString(R.string.toast_scan_first)); return }
         val n = net
-        val time = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA).format(lastScanTime ?: Date())
+        val time = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(lastScanTime ?: Date())
         val sb = StringBuilder()
-        sb.append("[PLC STUDY 네트워크 스캐너] $time\n")
-        if (n?.ip != null) sb.append("${n.kind} ${n.ssid ?: ""} / 내 IP ${n.ip}/${n.prefix} / GW ${n.gateway ?: "-"}\n")
-        sb.append("장비 ${all.size}대\n\n")
-        sb.append("IP,분류,추정,열린포트,조회결과\n")
+        sb.append("[PLC STUDY Net Scan] $time\n")
+        if (n?.ip != null) sb.append("${n.kind} ${n.ssid ?: ""} / ${getString(R.string.share_my_ip)} ${n.ip}/${n.prefix} / GW ${n.gateway ?: "-"}\n")
+        sb.append(getString(R.string.share_devices, all.size)).append("\n\n")
+        sb.append(getString(R.string.share_csv_head)).append('\n')
         for (h in all) {
             val ports = synchronized(h.openPorts) { h.openPorts.joinToString(" ") }
             val det = synchronized(h.details) { h.details.values.joinToString(" / ") }
@@ -449,9 +469,9 @@ class MainActivity : Activity() {
         }
         val i = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "네트워크 스캔 결과 $time")
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_subject, time))
             putExtra(Intent.EXTRA_TEXT, sb.toString())
         }
-        startActivity(Intent.createChooser(i, "스캔 결과 공유"))
+        startActivity(Intent.createChooser(i, getString(R.string.share_chooser)))
     }
 }

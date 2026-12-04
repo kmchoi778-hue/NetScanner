@@ -8,50 +8,53 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /** 장비 분류 (목록 왼쪽 배지 색) */
-enum class Category(val badge: String, val color: Int) {
-    PLC("PLC", 0xFF2E7D32.toInt()),
-    ROBOT("로봇", 0xFF6A1B9A.toInt()),
-    INDUSTRIAL("산업", 0xFF00838F.toInt()),
-    ROUTER("공유기", 0xFF1565C0.toInt()),
-    PC("PC", 0xFF455A64.toInt()),
-    CAMERA("카메라", 0xFFEF6C00.toInt()),
-    PRINTER("프린터", 0xFF795548.toInt()),
-    PHONE("내 폰", 0xFFF9A825.toInt()),
-    OTHER("기기", 0xFF8D99A6.toInt());
+enum class Category(private val badgeRes: Int, val color: Int) {
+    PLC(0, 0xFF2E7D32.toInt()),
+    ROBOT(R.string.cat_robot, 0xFF6A1B9A.toInt()),
+    INDUSTRIAL(R.string.cat_industrial, 0xFF00838F.toInt()),
+    ROUTER(R.string.cat_router, 0xFF1565C0.toInt()),
+    PC(0, 0xFF455A64.toInt()),
+    CAMERA(R.string.cat_camera, 0xFFEF6C00.toInt()),
+    PRINTER(R.string.cat_printer, 0xFF795548.toInt()),
+    PHONE(R.string.cat_phone, 0xFFF9A825.toInt()),
+    OTHER(R.string.cat_other, 0xFF8D99A6.toInt());
+
+    /** 배지 글자 (PLC·PC 는 모든 언어 공통) */
+    val badge: String get() = if (badgeRes == 0) name else L.s(badgeRes)
 
     val isIndustrial get() = this == PLC || this == ROBOT || this == INDUSTRIAL
 }
 
 /** 잘 알려진 포트와 설명 */
 object PortTable {
-    val labels: Map<Int, String> = linkedMapOf(
-        102 to "S7 (지멘스)",
+    val labels: Map<Int, String> get() = linkedMapOf(
+        102 to "S7 (${L.s(R.string.br_siemens)})",
         502 to "Modbus TCP",
         2004 to "XGT FEnet (LS)",
-        5000 to "MC/SLMP (미쓰비시)",
-        5001 to "MC/SLMP (미쓰비시)",
-        5002 to "MC/SLMP (미쓰비시)",
-        5007 to "MELSOFT (미쓰비시 GX Works)",
-        9600 to "FINS (오므론)",
+        5000 to "MC/SLMP (${L.s(R.string.br_mitsubishi)})",
+        5001 to "MC/SLMP (${L.s(R.string.br_mitsubishi)})",
+        5002 to "MC/SLMP (${L.s(R.string.br_mitsubishi)})",
+        5007 to "MELSOFT (${L.s(R.string.br_mitsubishi)} GX Works)",
+        9600 to "FINS (${L.s(R.string.br_omron)})",
         44818 to "EtherNet/IP",
-        7171 to "ARCL (오므론 AMR)",
-        8501 to "KV 상위링크 (키엔스)",
+        7171 to "ARCL (${L.s(R.string.br_omron)} AMR)",
+        8501 to "${L.s(R.string.k_kv)} (${L.s(R.string.br_keyence)})",
         4840 to "OPC UA",
-        48898 to "ADS (벡호프)",
-        5515 to "RobotWare (ABB 로봇)",
-        29999 to "대시보드 (UR 로봇)",
-        30002 to "UR 로봇",
+        48898 to "ADS (${L.s(R.string.br_beckhoff)})",
+        5515 to L.s(R.string.pl_abb),
+        29999 to L.s(R.string.pl_ur_dash),
+        30002 to L.s(R.string.pl_ur),
         1883 to "MQTT",
         21 to "FTP",
         22 to "SSH",
         23 to "Telnet",
-        80 to "HTTP 웹",
-        443 to "HTTPS 웹",
-        445 to "SMB (Windows 공유)",
-        554 to "RTSP (카메라 영상)",
-        3389 to "원격 데스크톱",
-        8080 to "HTTP 웹",
-        9100 to "프린터"
+        80 to L.s(R.string.pl_http),
+        443 to L.s(R.string.pl_https),
+        445 to L.s(R.string.pl_smb),
+        554 to L.s(R.string.pl_rtsp),
+        3389 to L.s(R.string.pl_rdp),
+        8080 to L.s(R.string.pl_http),
+        9100 to L.s(R.string.cat_printer)
     )
 
     const val PLC_PORTS = "102, 502, 2004, 5000-5002, 5007, 9600, 44818, 7171, 8501, 4840, 48898, 5515, 29999"
@@ -88,44 +91,44 @@ class HostResult(val ip: String, val ipNum: Long) {
     val details: MutableMap<String, String> = java.util.Collections.synchronizedMap(LinkedHashMap())
 
     var category = Category.OTHER; private set
-    var title = "응답 장치"; private set
+    var title = L.s(R.string.t_responding); private set
 
     fun classify() {
         val d = synchronized(details) { HashMap(details) }
         val p = synchronized(openPorts) { HashSet(openPorts) }
         fun has(vararg ports: Int) = ports.any { it in p }
         val r: Pair<Category, String> = when {
-            isSelf -> Category.PHONE to "이 폰"
-            d["MC"] != null -> Category.PLC to "미쓰비시 ${d["MC"]}"
-            d["S7"] != null -> Category.PLC to "지멘스 ${d["S7"]}"
+            isSelf -> Category.PHONE to L.s(R.string.tag_self)
+            d["MC"] != null -> Category.PLC to "${L.s(R.string.br_mitsubishi)} ${d["MC"]}"
+            d["S7"] != null -> Category.PLC to "${L.s(R.string.br_siemens)} ${d["S7"]}"
             d["XGT"] != null -> Category.PLC to "LS ELECTRIC ${d["XGT"]}"
-            d["FINS"] != null -> Category.PLC to "오므론 ${d["FINS"]}"
-            d["KV"] != null -> Category.PLC to "키엔스 ${d["KV"]}"
+            d["FINS"] != null -> Category.PLC to "${L.s(R.string.br_omron)} ${d["FINS"]}"
+            d["KV"] != null -> Category.PLC to "${L.s(R.string.br_keyence)} ${d["KV"]}"
             d["ENIP"] != null -> (if (d["ENIP"]!!.contains("· PLC ·")) Category.PLC else Category.INDUSTRIAL) to
                 "EtherNet/IP · ${d["ENIP"]!!.substringBefore(" · S/N")}"
-            d["ARCL"] != null -> Category.ROBOT to "오므론 AMR (ARCL)"
+            d["ARCL"] != null -> Category.ROBOT to "${L.s(R.string.br_omron)} AMR (ARCL)"
             d["MODBUS"] != null -> Category.INDUSTRIAL to "Modbus TCP · ${d["MODBUS"]}"
-            has(5007) -> Category.PLC to "미쓰비시 PLC 추정 (MELSOFT 포트)"
-            has(102) -> Category.PLC to "지멘스 S7 추정"
-            has(2004) -> Category.PLC to "LS XGT 추정"
-            has(9600) -> Category.PLC to "오므론 추정 (FINS)"
-            has(8501) -> Category.PLC to "키엔스 KV 추정"
-            has(5000, 5001, 5002) -> Category.PLC to "미쓰비시 MC 프로토콜 포트 추정"
-            has(7171) -> Category.ROBOT to "오므론 AMR 추정 (7171)"
-            has(29999, 30002) -> Category.ROBOT to "유니버설 로봇(UR) 추정"
-            has(5515) -> Category.ROBOT to "ABB 로봇 컨트롤러 추정"
-            has(44818) -> Category.INDUSTRIAL to "EtherNet/IP 장치"
-            has(502) -> Category.INDUSTRIAL to "Modbus TCP 장치"
-            has(48898) -> Category.INDUSTRIAL to "벡호프 TwinCAT (ADS)"
-            has(4840) -> Category.INDUSTRIAL to "OPC UA 서버"
-            isGateway -> Category.ROUTER to "게이트웨이 (공유기)"
-            has(554) -> Category.CAMERA to "IP 카메라 추정"
-            has(9100) -> Category.PRINTER to "네트워크 프린터 추정"
-            has(3389, 445) -> Category.PC to "Windows PC 추정"
-            has(22) -> Category.PC to "Linux·임베디드 장치 추정"
-            has(80, 443, 8080) -> Category.OTHER to "웹 관리화면이 있는 장치"
-            p.isNotEmpty() -> Category.OTHER to "열린 포트가 있는 장치"
-            else -> Category.OTHER to "응답 장치 (열린 포트 없음)"
+            has(5007) -> Category.PLC to L.s(R.string.t_g_melsoft)
+            has(102) -> Category.PLC to L.s(R.string.t_g_s7)
+            has(2004) -> Category.PLC to L.s(R.string.t_g_xgt)
+            has(9600) -> Category.PLC to L.s(R.string.t_g_fins)
+            has(8501) -> Category.PLC to L.s(R.string.t_g_kv)
+            has(5000, 5001, 5002) -> Category.PLC to L.s(R.string.t_g_mc)
+            has(7171) -> Category.ROBOT to L.s(R.string.t_g_amr)
+            has(29999, 30002) -> Category.ROBOT to L.s(R.string.t_g_ur)
+            has(5515) -> Category.ROBOT to L.s(R.string.t_g_abb)
+            has(44818) -> Category.INDUSTRIAL to L.s(R.string.t_enip_dev)
+            has(502) -> Category.INDUSTRIAL to L.s(R.string.t_modbus_dev)
+            has(48898) -> Category.INDUSTRIAL to "${L.s(R.string.br_beckhoff)} TwinCAT (ADS)"
+            has(4840) -> Category.INDUSTRIAL to L.s(R.string.t_opcua)
+            isGateway -> Category.ROUTER to L.s(R.string.t_gateway)
+            has(554) -> Category.CAMERA to L.s(R.string.t_g_camera)
+            has(9100) -> Category.PRINTER to L.s(R.string.t_g_printer)
+            has(3389, 445) -> Category.PC to L.s(R.string.t_g_win)
+            has(22) -> Category.PC to L.s(R.string.t_g_linux)
+            has(80, 443, 8080) -> Category.OTHER to L.s(R.string.t_web)
+            p.isNotEmpty() -> Category.OTHER to L.s(R.string.t_open)
+            else -> Category.OTHER to L.s(R.string.t_noport)
         }
         category = r.first
         title = r.second
@@ -206,7 +209,7 @@ class Scanner(private val cfg: ScanConfig, private val listener: Listener) {
         val done1 = AtomicInteger()
         fun tick() {
             val d = done1.incrementAndGet()
-            if (d % 25 == 0 || d == total1) listener.onProgress(d, total1, "장비 찾는 중")
+            if (d % 25 == 0 || d == total1) listener.onProgress(d, total1, L.s(R.string.phase_find))
         }
         try {
             // Ping 을 먼저 넣어서 빨리 목록이 채워지게 함
@@ -268,7 +271,7 @@ class Scanner(private val cfg: ScanConfig, private val listener: Listener) {
                             44818 -> { { Probes.enip(h.ip, to)?.let { h.details["ENIP"] = it } } }
                             8501 -> { { Probes.keyence(h.ip, to)?.let { h.details["KV"] = it } } }
                             5000, 5001, 5002 -> { {
-                                if (h.details["MC"] == null) Probes.mcModel(h.ip, port, to)?.let { h.details["MC"] = "$it · 포트 $port" }
+                                if (h.details["MC"] == null) Probes.mcModel(h.ip, port, to)?.let { h.details["MC"] = L.f(R.string.port_suffix, it, port) }
                             } }
                             7171 -> { {
                                 val b = Probes.banner(h.ip, port, to)
@@ -289,8 +292,8 @@ class Scanner(private val cfg: ScanConfig, private val listener: Listener) {
                         jobs.add(h to {
                             if (h.details["MC"] == null) {
                                 val mc = Probes.mcModel(h.ip, port, to)
-                                if (mc != null) h.details["MC"] = "$mc · 포트 $port"
-                                else Probes.modbus(h.ip, port, to)?.let { h.details["MODBUS"] = "$it · 포트 $port" }
+                                if (mc != null) h.details["MC"] = L.f(R.string.port_suffix, mc, port)
+                                else Probes.modbus(h.ip, port, to)?.let { h.details["MODBUS"] = L.f(R.string.port_suffix, it, port) }
                             }
                         })
                     }
@@ -311,7 +314,7 @@ class Scanner(private val cfg: ScanConfig, private val listener: Listener) {
                         listener.onHost(h)
                     }
                     val d = done2.incrementAndGet()
-                    listener.onProgress(d, jobs.size, "기종 확인 중")
+                    listener.onProgress(d, jobs.size, L.s(R.string.phase_identify))
                 }
                 p2.shutdown()
                 p2.awaitTermination(1, TimeUnit.HOURS)
